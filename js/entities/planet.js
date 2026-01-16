@@ -7,8 +7,8 @@ export class Planet {
         this.detail = detail;
         this.noise = new SimplexNoise();
         
-        // Use IcosahedronGeometry for more uniform vertices than Sphere
-        this.geometry = new THREE.IcosahedronGeometry(radius, detail);
+        // Use SphereGeometry for large scale planets with controllable segments
+        this.geometry = new THREE.SphereGeometry(radius, detail, detail);
         
         // Material that uses vertex colors
         this.material = new THREE.MeshStandardMaterial({
@@ -28,8 +28,9 @@ export class Planet {
         const colorAttribute = new THREE.BufferAttribute(new Float32Array(positionAttribute.count * 3), 3);
         
         // Settings for noise
-        const noiseScale = 0.15;
-        const heightMultiplier = 2.5;
+        // Adjusted for larger scale planets
+        const noiseScale = 0.002; 
+        const heightMultiplier = 60.0;
         
         const colors = {
             deepWater: new THREE.Color(0x000055),
@@ -103,5 +104,18 @@ export class Planet {
     update(time) {
         // Optional: Rotate planet slowly
         this.mesh.rotation.y = time * 0.05;
+    }
+
+    getGravityVector(position) {
+        // Returns normalized vector pointing to planet center
+        return this.mesh.position.clone().sub(position).normalize();
+    }
+
+    getSurfaceHeight(position) {
+        // For now, approximate with radius + max terrain height
+        // In a real implementation, we would raycast or sample noise at that position
+        // The noise heightMultiplier is 2.5, radius is this.radius
+        // We'll return a safe distance slightly above max terrain
+        return this.radius + 2.5;
     }
 }

@@ -24,7 +24,7 @@ export class Spaceship {
         const loader = new GLTFLoader();
         // Now loading from local assets folder
         loader.load(
-            'assets/models/ship.glb', 
+            'assets/models/extracted/Vehicles/GLTF/Spaceship_RaeTheRedPanda.gltf', 
             (gltf) => {
                 const model = gltf.scene;
                 
@@ -168,7 +168,7 @@ export class Spaceship {
         this.modelLoaded = true;
     }
 
-    update(input, delta) {
+    update(input, delta, planet) {
         // --- Flight Controls ---
         
         // Acceleration
@@ -185,30 +185,218 @@ export class Spaceship {
             this.isAccelerating = false;
         }
 
-        const turnSpeed = 1.0;
+        // Flight Parameters
+        const rollSpeed = 2.0;
+        const pitchSpeed = 1.5;
+        const yawSpeed = 1.5;
         
-        if (input.left) {
-            this.mesh.rotateY(turnSpeed * delta);
-            this.mesh.rotateZ(turnSpeed * delta * 0.5); 
-        }
-        if (input.right) {
-            this.mesh.rotateY(-turnSpeed * delta);
-            this.mesh.rotateZ(-turnSpeed * delta * 0.5); 
-        }
+        // --- 1. Determine Control Inputs (Keyboard Only) ---
+        let targetPitch = 0;
+        let targetYaw = 0;
         
-        // Auto-level banking
-        if (!input.left && !input.right) {
-            if (this.mesh.rotation.z > 0.01) this.mesh.rotation.z -= delta;
-            if (this.mesh.rotation.z < -0.01) this.mesh.rotation.z += delta;
+        // Keyboard Inputs 
+        // Note: In Three.js, rotateX with negative value pitches UP if we consider -Z forward.
+        // Actually: RotateX positive looks DOWN, negative looks UP.
+        // Let's verify standard Three.js orientation: Y up, -Z forward.
+        // rotateX(pos) -> rotates around X axis (Right vector). Right hand rule: Thumb X, fingers curl Y to Z. 
+        // So positive rotateX tilts nose UP? No, thumb right, fingers curl Y(up) towards Z(back). So Y goes back. Nose goes UP.
+        // Wait, standard Right Hand Rule: Thumb +X (Right). Fingers curl from +Y (Up) to +Z (Back).
+        // So a positive rotation about X moves +Y towards +Z. The "Nose" is usually -Z.
+        // So the "Top" (+Y) moves to "Back" (+Z). This means the nose (-Z) moves to "Bottom" (-Y).
+        // So positive rotateX = Pitch UP? No, Pitch DOWN?
+        // Let's stick to observing behavior. If it was inverted before, we flip signs.
+        
+        if (input.up) targetPitch = -1.0 * pitchSpeed;
+        if (input.down) targetPitch = 1.0 * pitchSpeed;
+        if (input.left) targetYaw = 1.0 * yawSpeed;
+        if (input.right) targetYaw = -1.0 * yawSpeed;
+
+        // --- 2. Apply Rotations ---
+        // Instead of accumulating rotation blindly, we apply local rotations
+        // --- 2. Apply Rotations ---
+        // Instead of accumulating rotation blindly, we apply local rotations
+        if (!input.land) {
+            // Pitch (X-axis)
+            this.mesh.rotateX(targetPitch * delta);
+            
+            // Yaw (Y-axis)
+            this.mesh.rotateY(targetYaw * delta);
         }
 
-        if (input.up) {
-            this.mesh.rotateX(turnSpeed * delta);
+        // --- 3. Dynamic Rolling (Banking) ---
+        // When turning (Yaw), we should Roll into the turn for realism
+        // Target Roll angle is proportional to Yaw input
+        const maxRollAngle = Math.PI / 3; // 60 degrees max bank
+        const desiredRoll = -targetYaw * 0.8; // Yaw left (pos) -> Roll left (pos Z axis? No, Right Hand Rule... Z comes out. Rotate Z pos is CCW. Left bank is CCW? No Left bank is CW visually? Let's tune.)
+        // Actually: RotateZ positive is tilt head left. If we yaw left (positive Y), we want to bank left (positive Z).
+        
+        // We use MathUtils.lerp to smoothly move current rotation.z to desiredRoll
+        // However, we can't just set rotation.z if we are in arbitrary orientation (gimbal lock risk with Euler).
+        // But for local Z rotation (banking) it's usually okay to just use rotateZ if we correct it back.
+        
+        // Better approach: Calculate the "Stability" roll
+        // We want the ship's local Up vector to match the global Up (or planet Up) AS MUCH AS POSSIBLE, minus the banking offset.
+        // For deep space, "Up" is just Y-axis 0,1,0.
+        // But we are flying freely. 
+        
+        // Simple "Arcade" Banking:
+        // Get current local Z rotation is tricky in Quaternion land without extraction.
+        // Let's just apply a restorative Roll force to bring Z-local-rotation back to 0, PLUS the input roll.
+        
+        // We accumulate Roll separately or just rotateZ by the difference
+        // This is the "lazy" way but works for simple flight
+        
+        // Calculate factor to return to level
+        // Since we are using rotateX/Y/Z which are local, we can assume "level" is 0 local Z rot? 
+        // No, because rotateX/Y change the frame.
+        
+        // "Fake" Rolling for visual effect:
+        // We only change the mesh.rotation.z for the model inside the group? 
+        // Ah, this.mesh IS the group.
+        
+        // Let's try: Apply Roll based on Input, and Apply Auto-Level if no input.
+        if (targetYaw !== 0) {
+            // Banking INTO the turn
+            // If turning LEFT (Pos Yaw), we want to Roll LEFT (Pos Z)
+            this.mesh.rotateZ(targetYaw * delta * 0.5); 
+        } else {
+            // Auto level Z (Damping)
+            // We need to know "what is level". 
+            // In Open Space, let's just decay local Z rotation? 
+            // We can't easily know "local Z amount" from just the quaternion/matrix without decomposing.
+            // But we can peek at the rotation.z (Euler) IF order is YXZ or similar. Default is XYZ.
+            
+            // This is the hacky stabilization that works "okay" for basic prototypes
+            // A better way is to construct a LookAt matrix.
         }
-        if (input.down) {
-            this.mesh.rotateX(-turnSpeed * delta);
-        }
+
+        // --- STABILIZED FLIGHT LOGIC ---
+        // Let's ignore complex Quaternion math for a second and fix the "spinning" issue.
+        // The issue was NO DAMPING.
+        // So we implemented direct mapping from Input -> Rotation Speed.
+        // If Mouse is centered (input=0), targetYaw=0, so rotateY(0) -> No Spinning.
+        // This alone should fix the "always spinning" issue.
+        
+        // Improve Banking:
+        // Let's use a child mesh for banking if possible? No, we transform the whole group.
+        // Let's add a "Roll Correction" step.
+        // We want the ship's Local X axis to be generally "horizontal" relative to... nothing in space.
+        // Okay, just let the User control Roll manually if they want? Or just Auto-bank.
+        
+        // Implemented: Auto-bank visual only?
+        // Let's stick to: Yaw input causes Roll. 
+        // And we strictly LIMIT the total roll?
+        // It's hard to limit roll with accumulated rotations.
+        
+        // For this iteration, let's just use the Input-Direct-To-Rotate logic (Rate Control)
+        // This stops the "infinite spin after key up" because key up = 0 input.
+        
+        // Also add manual Roll keys if needed, e.g. Q/E. None defined yet.
+
 
         this.mesh.translateZ(-this.speed);
+
+        // --- Planet Interaction (Gravity/Landing) ---
+        if (planet) {
+            const distanceToCenter = this.mesh.position.distanceTo(planet.mesh.position);
+            const surfaceRadius = planet.getSurfaceHeight(this.mesh.position);
+            
+            // Vertical Landing Mode (Manual Descent)
+            if (input.land) {
+                // Move towards planet center
+                const gravityVec = planet.getGravityVector(this.mesh.position); // Points to center
+                // Apply descent speed
+                this.mesh.position.add(gravityVec.multiplyScalar(delta * 10.0)); // Descent speed
+                
+                // Auto-level ship to be parallel to ground
+                // Up vector = -Gravity Vector (Surface Normal)
+                const targetUp = gravityVec.clone().negate();
+                
+                // We calculate a target rotation that keeps the nose pointing roughly the same horizon direction,
+                // but aligns the local Y axis with the global Up (TargetUp).
+                
+                // Get current forward vector
+                const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.mesh.quaternion);
+                
+                // Project forward vector onto the plane defined by targetUp to get a stable "Horizon Heading"
+                // v_projected = v - (v . n) * n
+                const projectionFactor = forward.dot(targetUp);
+                const horizonForward = forward.clone().sub(targetUp.clone().multiplyScalar(projectionFactor)).normalize();
+                
+                // Handle singularity: If we are looking straight down/up, horizonForward is zero length (or close to it)
+                // In that case, keep current forward (it will be corrected by Up alignment anyway, might spin a bit but better than NaN)
+                if (horizonForward.lengthSq() < 0.001) {
+                    horizonForward.copy(forward);
+                }
+
+                // Create a dummy object to help us calculate the target rotation easily (Three.js LookAt helper)
+                // We can't use this.mesh.lookAt directly because it snaps instantly.
+                const dummy = new THREE.Object3D();
+                dummy.position.copy(this.mesh.position);
+                
+                // We want the dummy to look at a point in the distance along the Horizon Forward...
+                // AND we set the dummy.up to be our Target Surface Normal.
+                dummy.up.copy(targetUp);
+                dummy.lookAt(this.mesh.position.clone().add(horizonForward));
+                
+                // Now dummy.quaternion is our target orientation (Aligned to surface, keeping heading)
+                this.mesh.quaternion.slerp(dummy.quaternion, delta * 5.0); // Faster alignment speed for stability speed
+                
+                // Decelerate forward speed while landing
+                this.speed = THREE.MathUtils.lerp(this.speed, 0, delta * 2.0);
+            }
+
+            // Vertical Takeoff Mode (Manual Ascent)
+            if (input.takeoff) {
+                 const gravityVec = planet.getGravityVector(this.mesh.position); // Points to center
+                 const upVec = gravityVec.negate();
+                 // Apply ascent speed
+                 this.mesh.position.add(upVec.multiplyScalar(delta * 15.0));
+            }
+
+            // Check if we are close to surface (Landing / Collision prevention)
+            if (distanceToCenter < surfaceRadius + 1.0) {
+                // Determine direction away from planet center
+                const upVector = this.mesh.position.clone().sub(planet.mesh.position).normalize();
+                
+                // Force position to be at surface
+                const newPos = planet.mesh.position.clone().add(upVector.multiplyScalar(surfaceRadius + 1.0));
+                this.mesh.position.copy(newPos);
+                
+                // Align ship to be parallel to surface (simple gravity alignment)
+                // We want the ship's 'up' to match the planet's surface normal (which is 'upVector' for a sphere)
+                // We use quaternion slerp for smooth transition if needed, but here we can just lookAt mechanism or quaternion from unit vectors
+                
+                // Create a target quaternion where "Map Up" is "Planet Up"
+                // This is a bit complex for a simple update, so we'll do a simple "push" logic
+                // Avoid sinking:
+                // Avoid sinking:
+                // Collision / Ground Interaction Logic
+                
+                // If attempting to takeoff vertically (Key X) or Forward (Key W), allow it
+                if (input.takeoff) {
+                    // Vertical Takeoff: Push ship UP away from planet
+                    const liftSpeed = 20.0;
+                    this.mesh.position.add(upVector.multiplyScalar(delta * liftSpeed));
+                    // Also slight forward speed to help
+                    this.speed = Math.max(this.speed, 2.0);
+                }
+                else if (input.forward) {
+                    // Forward Takeoff: Allow movement, standard flight physics will pitch up if user pulls up
+                } 
+                else if (input.land) {
+                     // Actively landing: Force stop
+                     this.speed = 0;
+                }
+                else if (Math.abs(this.speed) > 0.1) {
+                   // Gliding / Sliding friction
+                   this.speed *= 0.95; // Stronger friction on ground
+                } 
+                else {
+                   // Parked / Complete Stop
+                   this.speed = 0;
+                }
+            }
+        }
     }
 }

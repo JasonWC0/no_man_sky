@@ -45,16 +45,19 @@ createStars();
 // --- Entities ---
 
 // 1. Planets
-const planet = new Planet(50, 60); // Larger planet
-planet.mesh.position.set(0, -60, -200); // Position it in front
+// 1. Planets
+const planetRadius = 2000;
+const planet = new Planet(planetRadius, 128); // Huge planet
+planet.mesh.position.set(0, -planetRadius, 0); // Position center so top surface is at approx (0,0,0)
 scene.add(planet.mesh);
 
-const moon = new Planet(15, 30);
-moon.mesh.position.set(100, 20, -100);
+const moon = new Planet(200, 64);
+moon.mesh.position.set(2500, 1000, -2000);
 scene.add(moon.mesh);
 
 // 2. Spaceship (Player)
 const spaceship = new Spaceship(scene);
+spaceship.mesh.position.set(0, 100, 0); // Start higher up
 scene.add(spaceship.mesh);
 
 // --- Inputs ---
@@ -64,7 +67,8 @@ const input = {
     left: false,
     right: false,
     up: false,
-    down: false
+    land: false,
+    takeoff: false
 };
 
 window.addEventListener('keydown', (e) => {
@@ -73,6 +77,8 @@ window.addEventListener('keydown', (e) => {
         case 'KeyS': input.backward = true; break;
         case 'KeyA': input.left = true; break;
         case 'KeyD': input.right = true; break;
+        case 'KeyZ': input.land = true; break;
+        case 'KeyX': input.takeoff = true; break; // Vertical Takeoff
         case 'ArrowUp': input.up = true; break;
         case 'ArrowDown': input.down = true; break;
         case 'ArrowLeft': input.left = true; break;
@@ -86,31 +92,14 @@ window.addEventListener('keyup', (e) => {
         case 'KeyS': input.backward = false; break;
         case 'KeyA': input.left = false; break;
         case 'KeyD': input.right = false; break;
+        case 'KeyZ': input.land = false; break;
+        case 'KeyX': input.takeoff = false; break;
         case 'ArrowUp': input.up = false; break;
         case 'ArrowDown': input.down = false; break;
         case 'ArrowLeft': input.left = false; break;
         case 'ArrowRight': input.right = false; break;
     }
 });
-
-// Mouse Control for Pitch/Yaw
-document.body.addEventListener('mousemove', (e) => {
-    // Simple logic: if mouse is near edges, turn
-    const centerX = window.innerWidth / 2;
-    const centerY = window.innerHeight / 2;
-    
-    // Deadzone in middle
-    const threshold = 100;
-
-    if (e.clientX < centerX - threshold) input.left = true;
-    else if (e.clientX > centerX + threshold) input.right = true;
-    else { input.left = false; input.right = false; }
-
-    if (e.clientY < centerY - threshold) input.up = true;
-    else if (e.clientY > centerY + threshold) input.down = true;
-    else { input.up = false; input.down = false; }
-});
-
 
 // --- Game Loop ---
 const clock = new THREE.Clock();
@@ -122,8 +111,9 @@ function animate() {
     const time = clock.getElapsedTime();
 
     // Update Entities
-    spaceship.update(input, delta);
-    planet.update(time);
+    // Update Entities
+    spaceship.update(input, delta, planet);
+    planet.update(time); 
 
     // Chase Camera Logic
     // Desired position: slightly behind and above the ship
