@@ -11,8 +11,15 @@
 
 <body>
 	<div id="ui">
-		<h1>Procedural Planet Prototype</h1>
-		<p>Controls: Left Click to Rotate, Right Click to Pan, Scroll to Zoom</p>
+		<h1>No Man's Sky - Web Prototype</h1>
+		<div id="controls">
+			<p><b>W/S</b>: Boost/Brake | <b>Arrows</b>: Steering</p>
+			<p><b>Z</b>: Vertical Land | <b>X</b>: Vertical Takeoff | <b>Space</b>: Mine Resource</p>
+		</div>
+		<div id="hud">
+			<div class="resource">CARBON: <span id="carbon-count">0</span></div>
+			<div class="resource">IRON: <span id="iron-count">0</span></div>
+		</div>
 	</div>
 	<script type="module" src="js/main.js"></script>
 </body>

@@ -6,6 +6,7 @@ export class Spaceship {
         this.mesh = new THREE.Group();
         this.scene = scene;
         this.modelLoaded = false;
+        this.landed = false; // Indicates if ship is landed on a planet
         
         // Physics properties
         this.speed = 0;
@@ -13,11 +14,82 @@ export class Spaceship {
         this.velocity = new THREE.Vector3();
         this.rotationVelocity = new THREE.Vector3();
         this.isAccelerating = false;
-
+        
+        // Resource System
+        this.inventory = {
+            carbon: 0,
+            iron: 0
+        };
+        this.isFiring = false;
+        this.laserLine = null;
+        
+        this.createReentryGlow();
+        
         this.loadModel();
         
         // Initial spawning position
         this.mesh.position.set(0, 20, 0); 
+    }
+
+    fireLaser(targetPoint) {
+        // Visual effect for laser
+        if (this.laserLine) this.scene.remove(this.laserLine);
+
+        const points = [];
+        // Laser starts from ship nose (approx (0, 0, -4))
+        const nosePos = new THREE.Vector3(0, 0, -4).applyMatrix4(this.mesh.matrixWorld);
+        points.push(nosePos);
+        points.push(targetPoint);
+
+        const geometry = new THREE.BufferGeometry().setFromPoints(points);
+        const material = new THREE.LineBasicMaterial({ 
+            color: 0xff0000, 
+            linewidth: 2,
+            transparent: true,
+            opacity: 0.8
+        });
+        
+        this.laserLine = new THREE.Line(geometry, material);
+        this.scene.add(this.laserLine);
+
+        // Auto-remove after a short time
+        setTimeout(() => {
+            if (this.laserLine) {
+                this.scene.remove(this.laserLine);
+                this.laserLine = null;
+            }
+        }, 100);
+    }
+
+    createReentryGlow() {
+        // Create an orange/yellow glow shell that appears during re-entry
+        // A simple large sphere or cone ahead of the ship
+        const geometry = new THREE.SphereGeometry(3, 32, 32);
+        const material = new THREE.MeshBasicMaterial({
+            color: 0xff4400,
+            transparent: true,
+            opacity: 0,
+            side: THREE.BackSide, // Visible from inside? Or FrontSide if it's an aura
+            blending: THREE.AdditiveBlending
+        });
+        
+        this.reentryGlow = new THREE.Mesh(geometry, material);
+        this.reentryGlow.scale.set(1.5, 1, 3); // Stretched along Z
+        this.reentryGlow.position.z = -1;
+        this.mesh.add(this.reentryGlow);
+    }
+
+    setReentryEffect(intensity) {
+        // intensity: 0.0 to 1.0
+        if (!this.reentryGlow) return;
+        
+        this.reentryGlow.material.opacity = intensity * 0.6;
+        // Pulse scale slightly based on intensity
+        const s = 1.0 + intensity * 0.5;
+        this.reentryGlow.scale.set(1.5 * s, 1.0 * s, 3.0 * s);
+        
+        // Adjust color to be more white/yellow at high intensity
+        this.reentryGlow.material.color.setHSL(0.05, 1.0, 0.3 + intensity * 0.4);
     }
 
     loadModel() {
@@ -344,6 +416,8 @@ export class Spaceship {
                 
                 // Decelerate forward speed while landing
                 this.speed = THREE.MathUtils.lerp(this.speed, 0, delta * 2.0);
+                // Mark as landed when close enough (handled later in collision check)
+                this.landed = true;
             }
 
             // Vertical Takeoff Mode (Manual Ascent)
@@ -352,6 +426,8 @@ export class Spaceship {
                  const upVec = gravityVec.negate();
                  // Apply ascent speed
                  this.mesh.position.add(upVec.multiplyScalar(delta * 15.0));
+                 // Reset landed flag
+                 this.landed = false;
             }
 
             // Check if we are close to surface (Landing / Collision prevention)

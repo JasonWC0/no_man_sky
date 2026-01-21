@@ -1,38 +1,27 @@
-# GEMINI.md - 專案現況簡述
+# 專案任務：星際開拓 (Planet Explorer - Web Prototype)
 
-本專案是一個基於 Web 的 3D 太空探索遊戲原型，靈感來自《No Man's Sky》。
+## 0. Agent 角色定義 (Persona)
+- **Role**: 首席太空架構師與建設官。
+- **Objective**: 負責開發 3D 太空場景、玩家控制系統以及程序化星球建設功能。
+- **Capability**: 具備 Three.js 專家知識，能操作瀏覽器進行實時驗證。
 
-## 技術堆疊
+## 1. 核心開發準則 (Rules)
+- **代碼風格**: 嚴格遵守 ES6 Module 規範。
+- **安全與驗證**: 修改代碼前必須產生 `Implementation Plan` 供我審核。
+- **建設邏輯**: 星球表面的物件放置必須使用 Raycaster 確保座標精確。
+- **自動化測試**: 執行重大更新後，請自動啟動 Vite Server 並在內建瀏覽器錄製 10 秒操作畫面作為 **Artifact**。
 
--   **核心框架**: 使用 [Three.js](https://threejs.org/) 進行 3D 場景的渲染與互動。
--   **開發與建置工具**: 採用 [Vite](https://vitejs.dev/) 作為現代化的前端開發伺服器與建置工具。
--   **語言**: 主要使用 JavaScript (ES6 Module)。
+## 2. 技術堆疊與結構
+- **Core**: Three.js / Vite / JavaScript。
+- **Context**: 關鍵邏輯分布於 `@js/entities/`，程序化生成依賴 `@js/utils/noise.js`。
 
-## 專案結構
+## 3. 當前階段目標 (Mission: Planet Construction)
+- **[DONE]** 基礎星空場景與飛船移動控制。
+- **[DONE]** 飛船自動升降模式 (Z/X 鍵)。
+- **[TODO: Phase 1]** 角色控制器：實作 `js/entities/pilot.js`，讓駕駛員能離開飛船。
+- **[TODO: Phase 2]** 建設模式：整合 `@assets/models/` 資源，實現點擊放置功能。
+- **[TODO: Phase 3]** 持久化：將建設結果存入本地 `localStorage`。
 
--   `index.html`: 網頁的進入點，標題為「No Man's Sky - Web Prototype」。
--   `css/`: 存放基本的 CSS 樣式。
--   `js/`: 存放主要的遊戲邏輯。
-    -   `main.js`: 應用程式主進入點，負責場景設定、光照、星空背景、實體物件初始化以及遊戲主迴圈。
-    -   `entities/`: 包含遊戲中的主要物件類別。
-        -   `planet.js`: 用於生成程序化星球。
-        -   `spaceship.js`: 玩家的太空船。
-    -   `utils/`: 包含工具函式，例如用於程序化生成的 `noise.js`。
--   `assets/models/`: 包含大量的 3D 模型資源 (格式有 `.gltf`, `.fbx`, `.obj`)，已分門別類整理於 `Characters`, `Environment`, `Vehicles` 等資料夾。
-
-## 當前功能
-
-1.  **3D 場景**:
-    -   已建立一個包含宇宙背景 (星空) 的基本場景。
-    -   設定了環境光與平行光。
-2.  **星球與月球**:
-    -   場景中已實例化一個巨大的程序化生成星球和一個較小的月球。
-3.  **玩家太空船**:
-    -   玩家可以控制一台太空船。
-    -   已實現基本的鍵盤輸入 (`W`, `A`, `S`, `D` 等) 來控制飛船的移動。
-4.  **攝影機**:
-    -   實現了一個追蹤攝影機，會平滑地跟隨在太空船後方。
-
-## 小結
-
-此專案已具備一個可運行的基本原型，展示了程序化星球的生成、太空船的控制以及在 3D 空間中的基本互動。下一步的開發可以專注於更複雜的遊戲機制，例如星球降落、資源採集、與環境物件的互動等。
+## 4. 常用指令參考
+- `npm run dev`：啟動預覽。
+- `/ide edit @file`：請求精確重構。

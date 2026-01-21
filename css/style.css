@@ -1,19 +1,59 @@
 body {
-    margin: 0;
-    overflow: hidden;
-    background-color: #000;
+	margin: 0;
+	overflow: hidden;
+	background-color: #000;
 }
 
 canvas {
-    display: block;
+	display: block;
 }
 
 #ui {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    color: white;
-    font-family: 'Courier New', Courier, monospace;
-    pointer-events: none;
-    user-select: none;
+	position: absolute;
+	top: 10px;
+	left: 10px;
+	right: 10px;
+	color: white;
+	font-family: 'Courier New', Courier, monospace;
+	pointer-events: none;
+	user-select: none;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+h1 {
+	margin: 0;
+	font-size: 1.2rem;
+	text-shadow: 0 0 5px #00ffff;
+}
+
+#controls p {
+	margin: 2px 0;
+	font-size: 0.8rem;
+	color: #aaa;
+}
+
+#hud {
+	position: absolute;
+	bottom: 20px;
+	right: 20px;
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	background: rgba(0, 50, 50, 0.5);
+	padding: 10px;
+	border: 1px solid #00ffff;
+	border-radius: 5px;
+}
+
+.resource {
+	font-size: 1rem;
+	color: #00ffff;
+}
+
+#carbon-count,
+#iron-count {
+	font-weight: bold;
+	color: #fff;
 }
